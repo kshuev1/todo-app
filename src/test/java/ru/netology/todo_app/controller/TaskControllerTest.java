@@ -1,11 +1,10 @@
 package ru.netology.todo_app.controller;
 
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import ru.netology.todo_app.model.Task;
@@ -18,6 +17,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 @WebMvcTest(TaskController.class)
 class TaskControllerTest {
@@ -25,7 +26,7 @@ class TaskControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
+    @MockBean
     private TaskService service;
 
     @Test
@@ -35,6 +36,8 @@ class TaskControllerTest {
         when(service.create(any(Task.class))).thenReturn(task);
 
         mockMvc.perform(post("/tasks")
+                        .with(user("admin"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -75,6 +78,8 @@ class TaskControllerTest {
         when(service.update(eq(1L), any(Task.class))).thenReturn(task);
 
         mockMvc.perform(put("/tasks/1")
+                        .with(user("admin"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -94,7 +99,9 @@ class TaskControllerTest {
     void shouldDeleteTask() throws Exception {
         doNothing().when(service).delete(1L);
 
-        mockMvc.perform(delete("/tasks/1"))
+        mockMvc.perform(delete("/tasks/1")
+                        .with(user("admin"))
+                        .with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(service).delete(1L);
@@ -103,6 +110,8 @@ class TaskControllerTest {
     @Test
     void shouldRejectEmptyTitle() throws Exception {
         mockMvc.perform(post("/tasks")
+                        .with(user("admin"))
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
